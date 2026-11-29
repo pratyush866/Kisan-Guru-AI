@@ -76,11 +76,34 @@
 
   <!-- Custom CSS for Glassmorphism & Micro-animations -->
   <link rel="stylesheet" href="style.css">
+
+  <!-- PWA & Mobile Meta Tags -->
+  <meta name="theme-color" content="#16a34a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kisan Guru AI">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/kisanlogo.png">
+  <link rel="apple-touch-icon" href="assets/kisanlogo.png">
 </head>
 <body class="bg-[#f4f7f4] dark:bg-[#0f140f] text-gray-800 dark:text-gray-100 min-h-screen font-['Outfit',sans-serif] transition-colors duration-300 antialiased overflow-x-hidden">
   
   <!-- Root Mount Container -->
   <div id="app" class="flex flex-col min-h-screen"></div>
+
+  <!-- PWA Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          console.log('Kisan Guru PWA ServiceWorker active:', reg.scope);
+        }).catch((err) => {
+          console.warn('SW registration skipped:', err);
+        });
+      });
+    }
+  </script>
 
   <!-- Main Application ES Module -->
   <script type="module" src="src/main.js"></script>
