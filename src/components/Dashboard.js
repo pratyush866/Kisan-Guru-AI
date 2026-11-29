@@ -321,16 +321,38 @@ export class Dashboard {
         </div>
       </div>
 
+      <!-- HERO: KAUN SI FASAL LAGAYEIN (PROFIT ADVISOR) -->
+      <div class="px-4 mb-5">
+        <button onclick="window._kisanSetTab('fasal')"
+          class="w-full bg-gradient-to-r from-emerald-600 via-green-600 to-teal-700 rounded-3xl p-5 text-white text-left shadow-xl shadow-green-600/30 hover:shadow-2xl transition-all active:scale-98 relative overflow-hidden group">
+          <div class="absolute -right-4 -bottom-4 text-8xl opacity-15 select-none pointer-events-none">🌾</div>
+          <div class="flex items-center space-x-2 text-xs font-black bg-white/20 px-3 py-1 rounded-full max-w-max mb-3">
+            <span>⭐</span>
+            <span>${isHindi ? 'मुनाफा सलाहकार (Crop Advisor)' : 'Profit Crop Advisor'}</span>
+          </div>
+          <div class="text-xl font-black mb-1">
+            ${isHindi ? '🌾 कौन सी फसल लगाएं? (मुनाफे के हिसाब से)' : '🌾 Which crop to grow for maximum profit?'}
+          </div>
+          <div class="text-xs text-green-100 mb-3 leading-relaxed">
+            ${isHindi ? 'मौसम और मंडी के सबसे ऊंचे भाव के अनुसार क्या, कब और कैसे लगाएं — पूरी सलाह देखें' : 'Season, highest rates, sowing calendar & guide'}
+          </div>
+          <div class="inline-flex items-center space-x-2 px-4 py-2 bg-white text-green-800 font-extrabold text-xs rounded-xl shadow">
+            <span>${isHindi ? 'सलाह देखें' : 'View Advice'}</span>
+            <span>→</span>
+          </div>
+        </button>
+      </div>
+
       <!-- QUICK ACTIONS GRID -->
       <div class="px-4 mb-5">
         <h2 class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
-          ⚡ ${isHindi ? 'जल्दी करें' : 'Quick Actions'}
+          ⚡ ${isHindi ? 'मुख्य सेवाएं' : 'Key Services'}
         </h2>
         <div class="grid grid-cols-2 gap-3">
-          ${this.renderQuickAction('📷', isHindi ? 'फोटो से रोग पहचानो' : 'Photo se Rog Pehchano', 'scan', 'from-orange-400 to-red-500')}
-          ${this.renderQuickAction('💰', isHindi ? 'आज का मंडी भाव' : 'Aaj ka Mandi Bhav', 'mandi', 'from-yellow-400 to-orange-500')}
-          ${this.renderQuickAction('🏛️', isHindi ? 'सरकारी योजनाएं' : 'Govt Yojana', 'schemes', 'from-blue-400 to-indigo-500')}
-          ${this.renderQuickAction('🌿', isHindi ? 'AI से पूछो' : 'AI se Pucho', 'chat', 'from-green-400 to-emerald-600')}
+          ${this.renderQuickAction('🌾', isHindi ? 'क्या व कब लगाएं' : 'What & When to Grow', 'fasal', 'from-emerald-500 to-green-600')}
+          ${this.renderQuickAction('💰', isHindi ? 'आज का मंडी भाव' : 'Aaj ka Mandi Bhav', 'mandi', 'from-yellow-500 to-orange-500')}
+          ${this.renderQuickAction('🤖', isHindi ? 'किसान गुरु से पूछो' : 'Ask AI Guru', 'chat', 'from-blue-500 to-indigo-600')}
+          ${this.renderQuickAction('📷', isHindi ? 'फसल रोग जांच' : 'Crop Disease Scan', 'scan', 'from-orange-400 to-red-500')}
         </div>
       </div>
 
