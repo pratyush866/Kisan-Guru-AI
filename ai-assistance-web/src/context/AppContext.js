@@ -7,7 +7,7 @@ class AppContext {
     
     // Load initial states from LocalStorage via security wrapper
     this.state = {
-      activeTab: 'home', // default main landing tab is home
+      activeTab: 'deeptech', // default main landing tab is 3-in-1 Deep-Tech Combo
       theme: StorageService.getTheme() || 'light',
       language: StorageService.getLanguage() || 'english', // 'english' | 'hindi' | 'hinglish' | 'bhojpuri' | 'awadhi'
       chats: StorageService.getChats() || [],
