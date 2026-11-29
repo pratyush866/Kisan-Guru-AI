@@ -7,6 +7,7 @@ import { MandiPricesPage } from '../components/MandiPricesPage.js';
 import { GovernmentSchemes } from '../components/GovernmentSchemes.js';
 import { ProfileSettings } from '../components/ProfileSettings.js';
 import { FasalAdvisor } from '../components/FasalAdvisor.js';
+import { DeepTechRozgarHub } from '../components/DeepTechRozgarHub.js';
 import { GeminiService } from '../services/GeminiService.js';
 import { AIService } from '../services/AIService.js';
 
@@ -25,6 +26,8 @@ export class AssistantPage {
       switch (name) {
         case 'fasal':
         case 'advisor':   this._components[name] = new FasalAdvisor(); break;
+        case 'deeptech':
+        case 'rozgar':    this._components[name] = new DeepTechRozgarHub(); break;
         case 'dashboard': this._components[name] = new Dashboard((q) => this.handleQuickAsk(q)); break;
         case 'disease':   this._components[name] = new CropDiseaseScanner(); break;
         case 'mandi':     this._components[name] = new MandiPricesPage(); break;
@@ -153,6 +156,10 @@ export class AssistantPage {
       case 'recommendation':
         wrapper.appendChild(this.getComponent('fasal').render());
         break;
+      case 'deeptech':
+      case 'rozgar':
+        wrapper.appendChild(this.getComponent('deeptech').render());
+        break;
       case 'home':
         wrapper.appendChild(this.getComponent('dashboard').render());
         break;
@@ -190,9 +197,9 @@ export class AssistantPage {
 
     const tabs = [
       { id: 'fasal', emoji: '🌾', label: isHindi ? 'फसल सलाह' : 'Crop Advice' },
+      { id: 'deeptech', emoji: '🚀', label: isHindi ? 'टेक/रोजगार' : 'Export & Jobs' },
       { id: 'mandi', emoji: '💰', label: isHindi ? 'मंडी रेट' : 'Mandi Rates' },
       { id: 'chat', emoji: '🤖', label: isHindi ? 'किसान गुरु' : 'AI Guru' },
-      { id: 'scan', emoji: '📷', label: isHindi ? 'रोग जांच' : 'Disease Scan' },
       { id: 'home', emoji: '🏠', label: isHindi ? 'होम' : 'Home' }
     ];
 
