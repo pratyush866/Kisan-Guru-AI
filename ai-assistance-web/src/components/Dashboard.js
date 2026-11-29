@@ -321,6 +321,26 @@ export class Dashboard {
         </div>
       </div>
 
+      <!-- DEEP-TECH EXPORT, CARBON & ROZGAR CARD -->
+      <div class="px-4 mb-5">
+        <button onclick="window._kisanSetTab('deeptech')"
+          class="w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-900 rounded-3xl p-5 text-white text-left shadow-xl border border-emerald-500/30 hover:shadow-2xl transition-all active:scale-98 relative overflow-hidden">
+          <div class="flex items-center space-x-2 text-[10px] font-black bg-emerald-500/20 text-emerald-300 px-3 py-1 rounded-full max-w-max mb-2 border border-emerald-400/30">
+            <span>🚀 WORLD-FIRST DEEP-TECH</span>
+          </div>
+          <div class="text-lg font-black mb-1">
+            ${isHindi ? '🌍 विदेश एक्सपोर्ट • कार्बन कमाई • टेक रोजगार' : '🌍 Global Export • Carbon Credits • Tech Jobs'}
+          </div>
+          <div class="text-xs text-slate-300 mb-3">
+            ${isHindi ? 'गांव से सीधे दुबई/अमेरिका एक्सपोर्ट (3x कमाई) + ड्रोन पायलट व कार्बन ऑडिटर नौकरियां' : 'Direct export, no-lab carbon cash, satellite digital twin & youth jobs'}
+          </div>
+          <div class="inline-flex items-center space-x-2 px-4 py-2 bg-emerald-500 text-white font-extrabold text-xs rounded-xl shadow">
+            <span>${isHindi ? 'खोलें और देखें' : 'Launch Deep-Tech Hub'}</span>
+            <span>→</span>
+          </div>
+        </button>
+      </div>
+
       <!-- HERO: KAUN SI FASAL LAGAYEIN (PROFIT ADVISOR) -->
       <div class="px-4 mb-5">
         <button onclick="window._kisanSetTab('fasal')"
