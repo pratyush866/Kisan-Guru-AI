@@ -6,6 +6,7 @@ import { CropDiseaseScanner } from '../components/CropDiseaseScanner.js';
 import { MandiPricesPage } from '../components/MandiPricesPage.js';
 import { GovernmentSchemes } from '../components/GovernmentSchemes.js';
 import { ProfileSettings } from '../components/ProfileSettings.js';
+import { FasalAdvisor } from '../components/FasalAdvisor.js';
 import { GeminiService } from '../services/GeminiService.js';
 import { AIService } from '../services/AIService.js';
 
@@ -22,6 +23,8 @@ export class AssistantPage {
   getComponent(name) {
     if (!this._components[name]) {
       switch (name) {
+        case 'fasal':
+        case 'advisor':   this._components[name] = new FasalAdvisor(); break;
         case 'dashboard': this._components[name] = new Dashboard((q) => this.handleQuickAsk(q)); break;
         case 'disease':   this._components[name] = new CropDiseaseScanner(); break;
         case 'mandi':     this._components[name] = new MandiPricesPage(); break;
@@ -145,6 +148,11 @@ export class AssistantPage {
     const wrapper = document.createElement('div');
 
     switch (tab) {
+      case 'fasal':
+      case 'advisor':
+      case 'recommendation':
+        wrapper.appendChild(this.getComponent('fasal').render());
+        break;
       case 'home':
         wrapper.appendChild(this.getComponent('dashboard').render());
         break;
@@ -166,7 +174,7 @@ export class AssistantPage {
         wrapper.appendChild(this.renderChatView());
         break;
       default:
-        wrapper.appendChild(this.getComponent('dashboard').render());
+        wrapper.appendChild(this.getComponent('fasal').render());
     }
 
     return wrapper;
@@ -181,11 +189,11 @@ export class AssistantPage {
     const activeTab = context.state.activeTab;
 
     const tabs = [
-      { id: 'home', emoji: '🏠', label: isHindi ? 'होम' : 'Home' },
-      { id: 'scan', emoji: '📷', label: isHindi ? 'स्कैन' : 'Scan' },
-      { id: 'chat', emoji: '🤖', label: isHindi ? 'AI' : 'AI Chat' },
-      { id: 'mandi', emoji: '💰', label: isHindi ? 'मंडी' : 'Mandi' },
-      { id: 'schemes', emoji: '🏛️', label: isHindi ? 'योजना' : 'Yojana' }
+      { id: 'fasal', emoji: '🌾', label: isHindi ? 'फसल सलाह' : 'Crop Advice' },
+      { id: 'mandi', emoji: '💰', label: isHindi ? 'मंडी रेट' : 'Mandi Rates' },
+      { id: 'chat', emoji: '🤖', label: isHindi ? 'किसान गुरु' : 'AI Guru' },
+      { id: 'scan', emoji: '📷', label: isHindi ? 'रोग जांच' : 'Disease Scan' },
+      { id: 'home', emoji: '🏠', label: isHindi ? 'होम' : 'Home' }
     ];
 
     nav.innerHTML = `
