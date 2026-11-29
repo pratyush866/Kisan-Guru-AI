@@ -196,6 +196,39 @@ export class DeepTechWealthEngine {
   }
 
   /**
+   * 3-IN-1 UNIFIED COMBO: Export + Carbon Credits + Satellite Twin & Drone + Tech Rozgar
+   */
+  static runUnifiedCombo(cropId = 'turmeric', acres = 2, carbonOptions = {}) {
+    const exportReport = this.runExportGradeSimulation(cropId, acres);
+    const carbonReport = this.calculateCarbonCredits({
+      acres,
+      noTill: carbonOptions.noTill ?? true,
+      organicCompost: carbonOptions.organicCompost ?? true,
+      agroforestry: carbonOptions.agroforestry ?? false,
+      dripIrrigation: carbonOptions.dripIrrigation ?? true
+    });
+    const twinReport = this.generateDigitalTwinGrid(exportReport.cluster.name);
+
+    const pesticideSavedINR = (twinReport.fullFieldCostINR - twinReport.droneCostINR) * acres;
+    const totalCombinedWealth = exportReport.exportIncome + carbonReport.farmerNetCash + pesticideSavedINR;
+    const combinedMultiplier = (totalCombinedWealth / exportReport.localOnlyIncome).toFixed(1);
+
+    const totalVillageJobs = exportReport.cluster.jobsCreated.reduce((acc, j) => acc + j.count, 0) + 2; // +1 Drone Pilot +1 Carbon Auditor
+
+    return {
+      cropId,
+      acres,
+      exportReport,
+      carbonReport,
+      twinReport,
+      pesticideSavedINR,
+      totalCombinedWealth,
+      combinedMultiplier,
+      totalVillageJobs
+    };
+  }
+
+  /**
    * High-Tech Rural Jobs Directory
    */
   static getTechRozgarRoles() {

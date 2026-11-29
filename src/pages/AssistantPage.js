@@ -1,7 +1,6 @@
 import { context } from '../context/AppContext.js';
 import { TranslationUtils } from '../utils/translator.js';
 import { Dashboard } from '../components/Dashboard.js';
-import { ChatBox } from '../components/ChatBox.js';
 import { CropDiseaseScanner } from '../components/CropDiseaseScanner.js';
 import { MandiPricesPage } from '../components/MandiPricesPage.js';
 import { GovernmentSchemes } from '../components/GovernmentSchemes.js';
@@ -196,9 +195,8 @@ export class AssistantPage {
     const activeTab = context.state.activeTab;
 
     const tabs = [
+      { id: 'deeptech', emoji: '⚡', label: isHindi ? '3-in-1 कॉम्बो' : '3-in-1 Combo' },
       { id: 'fasal', emoji: '🌾', label: isHindi ? 'फसल सलाह' : 'Crop Advice' },
-      { id: 'deeptech', emoji: '🚀', label: isHindi ? 'टेक/रोजगार' : 'Export & Jobs' },
-      { id: 'mandi', emoji: '💰', label: isHindi ? 'मंडी रेट' : 'Mandi Rates' },
       { id: 'chat', emoji: '🤖', label: isHindi ? 'किसान गुरु' : 'AI Guru' },
       { id: 'home', emoji: '🏠', label: isHindi ? 'होम' : 'Home' }
     ];
