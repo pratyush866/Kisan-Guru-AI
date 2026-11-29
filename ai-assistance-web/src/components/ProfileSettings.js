@@ -38,6 +38,7 @@ export class ProfileSettings {
     } catch (e) {
       console.warn('Backend DB status check failed:', e);
     }
+  }
 
   render() {
     const state = context.state;
@@ -906,6 +907,7 @@ CREATE POLICY "Allow public read/write" ON public.chat_messages FOR ALL USING (t
         alert('Copied! (Or select all text inside code box)');
       }
     });
+  }
 
   showFeedback(msg) {
     this.saveMessage = msg;

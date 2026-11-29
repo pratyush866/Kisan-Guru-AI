@@ -2,61 +2,55 @@ import { context } from './context/AppContext.js';
 import { AssistantPage } from './pages/AssistantPage.js';
 import { AuthFlow } from './components/AuthFlow.js';
 
-class AppBootstrap {
+class KisanGuruApp {
   constructor() {
-    this.appContainer = document.getElementById('app');
-    this.activeComponent = null;
+    this.appRoot = document.getElementById('app');
+    this.assistantPage = null;
+
+    // Register global tab switcher
+    window._kisanSetTab = (tab) => context.setTab(tab);
+
+    // Subscribe to context state changes
+    context.subscribe((state) => this.onStateChange(state));
   }
 
   init() {
-    // Render the initial dashboard layout
-    this.render();
-
-    // Subscribe to context changes to update components when states change
-    context.subscribe((state) => {
-      this.update(state);
-    });
-
-    // Handle initial Lucide icons compilation
-    if (window.lucide) {
-      window.lucide.createIcons();
-    }
-  }
-
-  render() {
-    this.appContainer.innerHTML = '';
     if (context.state.isAuthenticated) {
-      this.activeComponent = new AssistantPage();
-      this.appContainer.appendChild(this.activeComponent.render());
+      this.renderAssistant();
     } else {
-      this.activeComponent = new AuthFlow(() => {
-        this.render();
-      });
-      this.appContainer.appendChild(this.activeComponent.render());
+      this.renderAuth();
     }
   }
 
-  update(state) {
-    const wasAuthenticated = (this.activeComponent instanceof AssistantPage);
-    const isNowAuthenticated = state.isAuthenticated;
+  renderAuth() {
+    this.appRoot.innerHTML = '';
+    const authFlow = new AuthFlow((userProfile) => {
+      context.login(true, userProfile);
+    });
+    this.appRoot.appendChild(authFlow.render());
+  }
 
-    if (wasAuthenticated !== isNowAuthenticated) {
-      this.render();
-    } else {
-      if (this.activeComponent && typeof this.activeComponent.update === 'function') {
-        this.activeComponent.update(state);
-      }
+  renderAssistant() {
+    this.appRoot.innerHTML = '';
+    if (!this.assistantPage) {
+      this.assistantPage = new AssistantPage();
     }
-    
-    // Refresh icon vector overlays dynamically after DOM modifications
-    if (window.lucide) {
-      window.lucide.createIcons();
+    this.appRoot.appendChild(this.assistantPage.render());
+  }
+
+  onStateChange(state) {
+    if (!state.isAuthenticated) {
+      this.renderAuth();
+      return;
     }
+    if (!this.assistantPage) {
+      this.renderAssistant();
+      return;
+    }
+    this.assistantPage.update(state);
   }
 }
 
-// Instantiate and launch the web client
-const appBoot = new AppBootstrap();
-document.addEventListener('DOMContentLoaded', () => {
-  appBoot.init();
-});
+// Boot the app
+const app = new KisanGuruApp();
+app.init();

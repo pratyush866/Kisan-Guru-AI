@@ -232,6 +232,7 @@ export class Marketplace {
     return this.container;
   }
 
+  bindEvents() {
     // Search input typing - dynamic in-place filtering without destroying focus
     const search = this.container.querySelector('#market-search');
     if (search) {

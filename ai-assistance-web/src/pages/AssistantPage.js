@@ -1,286 +1,504 @@
 import { context } from '../context/AppContext.js';
-import { Navbar } from '../components/Navbar.js';
 import { TranslationUtils } from '../utils/translator.js';
 import { Dashboard } from '../components/Dashboard.js';
-import { Search } from '../components/Search.js';
 import { ChatBox } from '../components/ChatBox.js';
-import { UseSpeech } from '../hooks/useSpeech.js';
-import { HistoryPanel } from '../components/HistoryPanel.js';
-import { AIService } from '../services/AIService.js';
-import { CropRecommendationPage } from '../components/CropRecommendationPage.js';
 import { CropDiseaseScanner } from '../components/CropDiseaseScanner.js';
-import { PestManagementPage } from '../components/PestManagementPage.js';
-import { SmartIrrigationPage } from '../components/SmartIrrigationPage.js';
-import { BottomNavigation } from '../components/BottomNavigation.js';
 import { MandiPricesPage } from '../components/MandiPricesPage.js';
-import { Marketplace } from '../components/Marketplace.js';
-import { CommunityFeed } from '../components/CommunityFeed.js';
 import { GovernmentSchemes } from '../components/GovernmentSchemes.js';
-import { ExpertConsultation } from '../components/ExpertConsultation.js';
 import { ProfileSettings } from '../components/ProfileSettings.js';
-import { LearningCenter } from '../components/LearningCenter.js';
-import { FarmDashboard } from '../components/FarmDashboard.js';
-import { WeatherDetails } from '../components/WeatherDetails.js';
+import { GeminiService } from '../services/GeminiService.js';
+import { AIService } from '../services/AIService.js';
 
 export class AssistantPage {
   constructor() {
     this.container = document.createElement('div');
-    this.container.className = 'flex flex-col min-h-screen';
+    this.container.className = 'flex flex-col min-h-screen bg-gray-50 dark:bg-slate-900';
+    this.isMenuOpen = false;
 
-    // Instantiate sub-components
-    this.navbarComponent = new Navbar();
-    this.bottomNavComponent = new BottomNavigation();
-    
-    this.dashboardComponent = new Dashboard((query) => this.handleQuickAsk(query));
-    this.farmComponent = new FarmDashboard();
-    this.searchComponent = new Search((query) => this.handleQuery(query));
-    this.chatBoxComponent = new ChatBox();
-    this.historyPanelComponent = new HistoryPanel();
-    this.recommendationComponent = new CropRecommendationPage();
-    this.diseaseComponent = new CropDiseaseScanner();
-    this.pestComponent = new PestManagementPage();
-    this.irrigationComponent = new SmartIrrigationPage();
-    this.weatherComponent = new WeatherDetails();
-    this.mandiComponent = new MandiPricesPage();
-    this.marketplaceComponent = new Marketplace();
-    this.communityComponent = new CommunityFeed();
-    this.schemesComponent = new GovernmentSchemes();
-    this.expertComponent = new ExpertConsultation();
-    this.profileComponent = new ProfileSettings();
-    this.learningComponent = new LearningCenter();
+    // Lazy-instantiated components
+    this._components = {};
+  }
+
+  getComponent(name) {
+    if (!this._components[name]) {
+      switch (name) {
+        case 'dashboard': this._components[name] = new Dashboard((q) => this.handleQuickAsk(q)); break;
+        case 'disease':   this._components[name] = new CropDiseaseScanner(); break;
+        case 'mandi':     this._components[name] = new MandiPricesPage(); break;
+        case 'schemes':   this._components[name] = new GovernmentSchemes(); break;
+        case 'profile':   this._components[name] = new ProfileSettings(); break;
+        default: break;
+      }
+    }
+    return this._components[name];
   }
 
   render() {
     this.container.innerHTML = '';
-    
-    // Append Navbar
-    this.container.appendChild(this.navbarComponent.render());
-
-    // Main layout viewport
-    const mainViewport = document.createElement('main');
-    mainViewport.className = 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-12 lg:pl-64';
-    mainViewport.id = 'page-content-viewport';
-    
-    this.container.appendChild(mainViewport);
-
-    // Initial load view injection
-    this.renderActiveTab(mainViewport);
-
-    // Append Bottom Navigation
-    this.container.appendChild(this.bottomNavComponent.render());
-
+    this.container.appendChild(this.renderTopBar());
+    this.container.appendChild(this.renderMainContent());
+    this.container.appendChild(this.renderBottomNav());
     return this.container;
   }
 
   update(state) {
-    // 1. Update Navbar to sync active tab highlights
-    this.navbarComponent.render();
-
-    // 2. Update Bottom Navigation
-    this.bottomNavComponent.render();
-
-    // 3. Synchronize main viewport
-    const mainViewport = this.container.querySelector('#page-content-viewport');
-    if (mainViewport) {
-      this.renderActiveTab(mainViewport);
+    // Update content and nav
+    const main = this.container.querySelector('#main-content');
+    if (main) {
+      main.innerHTML = '';
+      main.appendChild(this.renderTabContent(state.activeTab));
     }
+    // Update bottom nav active states
+    this.container.querySelectorAll('.bottom-nav-btn').forEach(btn => {
+      const tab = btn.dataset.tab;
+      const isActive = tab === state.activeTab;
+      btn.className = `bottom-nav-btn flex flex-col items-center justify-center flex-1 py-2 transition-all ${isActive ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500'}`;
+      const dot = btn.querySelector('.active-dot');
+      if (dot) dot.classList.toggle('opacity-100', isActive);
+      if (dot) dot.classList.toggle('opacity-0', !isActive);
+    });
   }
 
-  renderActiveTab(viewport) {
-    const state = context.state;
-    viewport.innerHTML = '';
+  // ─── TOP BAR ──────────────────────────────────────────────────────
+  renderTopBar() {
+    const bar = document.createElement('div');
+    bar.className = 'sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-gray-100 dark:border-slate-800 shadow-sm';
 
-    // Render Offline Warning Banner if connection is dropped
-    if (state.isOffline) {
-      const offlineBanner = document.createElement('div');
-      offlineBanner.className = 'mb-6 p-4 bg-amber-500/20 border border-amber-500 text-amber-800 dark:text-amber-300 rounded-xl text-sm font-semibold flex items-center space-x-3 animate-fade-in';
-      offlineBanner.innerHTML = `
-        <i data-lucide="wifi-off" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
-        <span>${TranslationUtils.translate('offlineBanner', state.language)}</span>
+    const isHindi = context.state.language !== 'english';
+    const user = context.state.user;
+    const isDark = context.state.theme === 'dark';
+
+    bar.innerHTML = `
+      <div class="flex items-center justify-between px-4 py-3">
+        <!-- Logo -->
+        <div class="flex items-center space-x-2">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-black text-lg shadow-md">
+            🌾
+          </div>
+          <div>
+            <div class="text-sm font-black text-gray-800 dark:text-white leading-tight">Kisan Guru AI</div>
+            <div class="text-xs text-green-600 dark:text-green-400 font-medium leading-none">
+              ${isHindi ? 'किसान का डिजिटल गुरु' : 'Your Smart Farm Advisor'}
+            </div>
+          </div>
+        </div>
+
+        <!-- Right side -->
+        <div class="flex items-center space-x-2">
+          <!-- Language switcher -->
+          <button onclick="window._toggleLang()"
+            class="px-2.5 py-1.5 rounded-xl bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 text-xs font-bold border border-green-200 dark:border-green-800">
+            ${context.state.language === 'hindi' ? '🇮🇳 हि' : context.state.language === 'bhojpuri' ? '🇮🇳 भो' : context.state.language === 'english' ? '🇬🇧 EN' : '🇮🇳 हि'}
+          </button>
+
+          <!-- Dark mode toggle -->
+          <button onclick="window._toggleDark()"
+            class="w-9 h-9 rounded-xl bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-lg">
+            ${isDark ? '☀️' : '🌙'}
+          </button>
+
+          <!-- Profile avatar -->
+          <button onclick="window._kisanSetTab('profile')"
+            class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center text-white font-bold text-sm">
+            ${user?.name?.charAt(0)?.toUpperCase() || '👤'}
+          </button>
+        </div>
+      </div>
+
+      <!-- Offline indicator -->
+      ${context.state.isOffline ? `
+        <div class="bg-yellow-500 px-4 py-1 text-white text-xs font-semibold text-center">
+          📵 ${isHindi ? 'ऑफलाइन — Internet नहीं है' : 'Offline — No internet connection'}
+        </div>
+      ` : ''}
+    `;
+
+    // Register handlers
+    window._toggleLang = () => {
+      const langs = ['hindi', 'english', 'bhojpuri'];
+      const cur = context.state.language;
+      const next = langs[(langs.indexOf(cur) + 1) % langs.length];
+      context.setLanguage(next);
+    };
+
+    window._toggleDark = () => {
+      context.setTheme(context.state.theme === 'dark' ? 'light' : 'dark');
+    };
+
+    window._kisanSetTab = (tab) => {
+      context.setTab(tab);
+    };
+
+    return bar;
+  }
+
+  // ─── MAIN CONTENT ─────────────────────────────────────────────────
+  renderMainContent() {
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.className = 'flex-1 overflow-y-auto';
+    main.appendChild(this.renderTabContent(context.state.activeTab));
+    return main;
+  }
+
+  renderTabContent(tab) {
+    const wrapper = document.createElement('div');
+
+    switch (tab) {
+      case 'home':
+        wrapper.appendChild(this.getComponent('dashboard').render());
+        break;
+      case 'scan':
+      case 'disease':
+        wrapper.appendChild(this.getComponent('disease').render());
+        break;
+      case 'mandi':
+        wrapper.appendChild(this.getComponent('mandi').render());
+        break;
+      case 'schemes':
+        wrapper.appendChild(this.getComponent('schemes').render());
+        break;
+      case 'profile':
+        wrapper.appendChild(this.getComponent('profile').render());
+        break;
+      case 'chat':
+      case 'assistant':
+        wrapper.appendChild(this.renderChatView());
+        break;
+      default:
+        wrapper.appendChild(this.getComponent('dashboard').render());
+    }
+
+    return wrapper;
+  }
+
+  // ─── BOTTOM NAVIGATION ────────────────────────────────────────────
+  renderBottomNav() {
+    const nav = document.createElement('nav');
+    nav.className = 'fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 shadow-2xl safe-area-pb';
+
+    const isHindi = context.state.language !== 'english';
+    const activeTab = context.state.activeTab;
+
+    const tabs = [
+      { id: 'home', emoji: '🏠', label: isHindi ? 'होम' : 'Home' },
+      { id: 'scan', emoji: '📷', label: isHindi ? 'स्कैन' : 'Scan' },
+      { id: 'chat', emoji: '🤖', label: isHindi ? 'AI' : 'AI Chat' },
+      { id: 'mandi', emoji: '💰', label: isHindi ? 'मंडी' : 'Mandi' },
+      { id: 'schemes', emoji: '🏛️', label: isHindi ? 'योजना' : 'Yojana' }
+    ];
+
+    nav.innerHTML = `
+      <div class="flex items-stretch h-16 px-2">
+        ${tabs.map(t => `
+          <button data-tab="${t.id}" onclick="window._kisanSetTab('${t.id}')"
+            class="bottom-nav-btn flex flex-col items-center justify-center flex-1 py-2 transition-all ${(t.id === 'home' && activeTab === 'home') || t.id === activeTab ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500'}">
+            <span class="text-2xl leading-none">${t.emoji}</span>
+            <span class="text-[10px] font-bold mt-0.5">${t.label}</span>
+            <div class="active-dot w-1 h-1 rounded-full bg-green-500 mt-0.5 ${(t.id === 'home' && activeTab === 'home') || t.id === activeTab ? 'opacity-100' : 'opacity-0'}"></div>
+          </button>
+        `).join('')}
+      </div>
+    `;
+
+    return nav;
+  }
+
+  // ─── AI CHAT VIEW ─────────────────────────────────────────────────
+  renderChatView() {
+    const isHindi = context.state.language !== 'english';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'flex flex-col h-screen pb-20';
+
+    const chats = context.state.chats;
+    const activeChat = chats.find(c => c.id === context.state.activeChatId);
+
+    wrapper.innerHTML = `
+      <!-- Chat Header -->
+      <div class="bg-gradient-to-r from-green-600 to-emerald-700 px-4 py-3 text-white flex-shrink-0">
+        <h2 class="font-bold">${isHindi ? '🤖 Kisan Guru AI से पूछो' : '🤖 Ask Kisan Guru AI'}</h2>
+        <p class="text-xs text-green-100">${isHindi ? 'हिंदी, भोजपुरी, English — कोई भी भाषा में' : 'Hindi, Bhojpuri, English — any language'}</p>
+      </div>
+
+      <!-- Messages -->
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3" id="chat-messages">
+        ${!activeChat || !activeChat.messages.length ? `
+          <div class="text-center py-8">
+            <div class="text-5xl mb-3">🌾</div>
+            <div class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-2">${isHindi ? 'Kisan Guru AI यहाँ है!' : 'Kisan Guru AI is here!'}</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 mb-4">${isHindi ? 'कुछ भी पूछो — फसल, मौसम, बीमारी, मंडी भाव...' : 'Ask anything — crop, weather, disease, mandi price...'}</div>
+            <div class="grid grid-cols-2 gap-2 max-w-xs mx-auto">
+              ${[
+                isHindi ? 'गेहूं में पीला रंग क्यों?' : 'Wheat leaves turning yellow?',
+                isHindi ? 'आज कौन सी दवाई मारें?' : 'Which pesticide to use?',
+                isHindi ? 'धान की खाद कब डालें?' : 'When to apply fertilizer?',
+                isHindi ? 'PM-KISAN के पैसे कब आएंगे?' : 'When will PM-KISAN money come?'
+              ].map(q => `
+                <button onclick="window._quickAsk('${q.replace(/'/g, '')}')"
+                  class="text-left text-xs px-3 py-2 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-green-700 dark:text-green-300 hover:bg-green-100 transition-all">
+                  ${q}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : (activeChat.messages.map(msg => this.renderChatBubble(msg)).join(''))}
+        
+        <!-- Generating indicator -->
+        ${context.state.isGenerating ? `
+          <div class="flex items-start space-x-2">
+            <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-sm flex-shrink-0">🌾</div>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl px-4 py-3 shadow-sm border border-gray-100 dark:border-slate-700">
+              <div class="flex space-x-1">
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce"></div>
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 0.15s"></div>
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 0.3s"></div>
+              </div>
+              <div class="text-xs text-gray-400 mt-1">${isHindi ? 'सोच रहा हूं...' : 'Thinking...'}</div>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Input Bar -->
+      <div class="flex-shrink-0 bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 px-4 py-3">
+        <div class="flex items-center space-x-2">
+          <!-- Voice Button -->
+          <button id="chat-voice-btn" onclick="window._chatVoice()"
+            class="w-12 h-12 rounded-2xl bg-green-500 flex items-center justify-center text-white text-xl shadow-md flex-shrink-0">
+            🎤
+          </button>
+
+          <!-- Text Input -->
+          <input type="text" id="chat-input" placeholder="${isHindi ? 'सवाल टाइप करो...' : 'Type your question...'}"
+            class="flex-1 px-4 py-3 rounded-2xl bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 border border-transparent"
+            onkeypress="if(event.key==='Enter') window._sendChat()">
+
+          <!-- Send Button -->
+          <button onclick="window._sendChat()"
+            class="w-12 h-12 rounded-2xl bg-green-600 flex items-center justify-center text-white text-xl shadow-md flex-shrink-0">
+            ➤
+          </button>
+        </div>
+        ${!GeminiService.isConfigured() ? `
+          <div class="mt-2 text-xs text-amber-600 dark:text-amber-400 text-center">
+            🔑 ${isHindi ? 'Real AI ke liye Gemini key Profile mein daalein' : 'Add Gemini key in Profile for real AI'}
+            <button onclick="window._kisanSetTab('profile')" class="underline font-bold">${isHindi ? 'Profile' : 'Profile'} →</button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    // Chat voice setup
+    let chatVoiceActive = false;
+    let chatRecognition = null;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      chatRecognition = new SpeechRecognition();
+      chatRecognition.lang = context.state.language === 'english' ? 'en-IN' : 'hi-IN';
+      chatRecognition.onresult = (e) => {
+        const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+        const input = document.getElementById('chat-input');
+        if (input) input.value = transcript;
+        if (e.results[e.results.length - 1].isFinal) {
+          chatVoiceActive = false;
+          const btn = document.getElementById('chat-voice-btn');
+          if (btn) btn.className = 'w-12 h-12 rounded-2xl bg-green-500 flex items-center justify-center text-white text-xl shadow-md flex-shrink-0';
+        }
+      };
+      chatRecognition.onend = () => {
+        chatVoiceActive = false;
+      };
+    }
+
+    window._chatVoice = () => {
+      if (!chatRecognition) return;
+      chatVoiceActive = !chatVoiceActive;
+      const btn = document.getElementById('chat-voice-btn');
+      if (chatVoiceActive) {
+        chatRecognition.start();
+        if (btn) btn.className = 'w-12 h-12 rounded-2xl bg-red-500 flex items-center justify-center text-white text-xl shadow-md flex-shrink-0 animate-pulse';
+      } else {
+        chatRecognition.stop();
+        if (btn) btn.className = 'w-12 h-12 rounded-2xl bg-green-500 flex items-center justify-center text-white text-xl shadow-md flex-shrink-0';
+      }
+    };
+
+    window._sendChat = () => {
+      const input = document.getElementById('chat-input');
+      if (input && input.value.trim()) {
+        const q = input.value.trim();
+        input.value = '';
+        this.handleQuery(q);
+      }
+    };
+
+    window._quickAsk = (q) => { this.handleQuery(q); };
+
+    window._speakMsg = (encodedText) => {
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const text = decodeURIComponent(encodedText).replace(/\*\*/g, '').replace(/#{1,3} /g, '');
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = context.state.language === 'english' ? 'en-IN' : 'hi-IN';
+      utt.rate = 0.9;
+      window.speechSynthesis.speak(utt);
+    };
+
+    // Scroll to bottom
+    setTimeout(() => {
+      const msgs = document.getElementById('chat-messages');
+      if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    }, 100);
+
+    return wrapper;
+  }
+
+  renderChatBubble(msg) {
+    const isUser = msg.sender === 'user';
+    const time = new Date(msg.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+    if (isUser) {
+      return `
+        <div class="flex justify-end">
+          <div class="max-w-[80%]">
+            <div class="bg-green-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm">${msg.text}</div>
+            <div class="text-xs text-gray-400 text-right mt-1">${time}</div>
+          </div>
+        </div>
       `;
-      viewport.appendChild(offlineBanner);
-      if (window.lucide) window.lucide.createIcons();
     }
 
-    if (state.activeTab === 'home') {
-      // Home Screen Dashboard (Dashboard.js)
-      viewport.appendChild(this.dashboardComponent.render());
-    } else if (state.activeTab === 'dashboard' || state.activeTab === 'farm') {
-      // Farm Dashboard / Operations Ledger
-      viewport.appendChild(this.farmComponent.render());
-    } else if (state.activeTab === 'recommendation') {
-      // Crop Recommendation Workspace View
-      viewport.appendChild(this.recommendationComponent.render());
-    } else if (state.activeTab === 'disease') {
-      // Crop Disease Scanner View
-      viewport.appendChild(this.diseaseComponent.render());
-    } else if (state.activeTab === 'pest') {
-      // Pest Management View
-      viewport.appendChild(this.pestComponent.render());
-    } else if (state.activeTab === 'irrigation') {
-      // Smart Irrigation View
-      viewport.appendChild(this.irrigationComponent.render());
-    } else if (state.activeTab === 'weather') {
-      // Weather Forecast View
-      viewport.appendChild(this.weatherComponent.render());
-    } else if (state.activeTab === 'mandi') {
-      // Mandi Prices View
-      viewport.appendChild(this.mandiComponent.render());
-    } else if (state.activeTab === 'marketplace') {
-      // Marketplace View
-      viewport.appendChild(this.marketplaceComponent.render());
-    } else if (state.activeTab === 'community') {
-      // Community Farmer Chopal View
-      viewport.appendChild(this.communityComponent.render());
-    } else if (state.activeTab === 'schemes') {
-      // Gov Schemes View
-      viewport.appendChild(this.schemesComponent.render());
-    } else if (state.activeTab === 'expert') {
-      // Expert Booking View
-      viewport.appendChild(this.expertComponent.render());
-    } else if (state.activeTab === 'profile') {
-      // Settings / Profile View
-      viewport.appendChild(this.profileComponent.render());
-    } else if (state.activeTab === 'learning') {
-      // Learning Center View
-      viewport.appendChild(this.learningComponent.render());
+    // Bot message
+    let content = '';
+    if (msg.geminiResponse) {
+      // Plain Gemini text response
+      content = msg.geminiResponse.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    } else if (msg.data) {
+      // Structured legacy response
+      const d = msg.data;
+      content = `
+        ${d.problem ? `<div class="font-bold text-sm mb-1">🔍 ${d.problem}</div>` : ''}
+        ${d.solution ? `<div class="text-sm mt-1">💊 <strong>Upchar:</strong> ${d.solution}</div>` : ''}
+        ${d.cost ? `<div class="text-xs text-gray-500 mt-1">💰 ${d.cost}</div>` : ''}
+        ${d.warning ? `<div class="text-xs text-red-500 mt-1">⚠️ ${d.warning}</div>` : ''}
+      `;
     } else {
-      // AI Assistant View
-      const assistantContainer = document.createElement('div');
-      assistantContainer.className = 'space-y-6';
-
-      // 1. Render Search bar at top
-      assistantContainer.appendChild(this.searchComponent.render());
-
-      // 2. Render Dialogue grid (ChatBox & History side-by-side)
-      const chatGrid = document.createElement('div');
-      chatGrid.className = 'grid grid-cols-1 md:grid-cols-4 gap-6';
-
-      const chatBoxWrapper = document.createElement('div');
-      chatBoxWrapper.className = 'md:col-span-3';
-      chatBoxWrapper.appendChild(this.chatBoxComponent.render());
-
-      const historyWrapper = document.createElement('div');
-      historyWrapper.className = 'md:col-span-1';
-      historyWrapper.appendChild(this.historyPanelComponent.render());
-
-      chatGrid.appendChild(chatBoxWrapper);
-      chatGrid.appendChild(historyWrapper);
-
-      assistantContainer.appendChild(chatGrid);
-      viewport.appendChild(assistantContainer);
+      content = `<div class="text-sm">${msg.text}</div>`;
     }
+
+    return `
+      <div class="flex items-start space-x-2">
+        <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-sm flex-shrink-0 shadow-md">🌾</div>
+        <div class="max-w-[80%]">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm border border-gray-100 dark:border-slate-700">
+            ${content}
+          </div>
+          <div class="flex items-center space-x-2 mt-1">
+            <span class="text-xs text-gray-400">${time}</span>
+            <button onclick="window._speakMsg('${encodeURIComponent(msg.text || msg.data?.problem || '')}')"
+              class="text-xs text-green-500 font-semibold">🔊</button>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
+  // ─── QUERY HANDLING ───────────────────────────────────────────────
   async handleQuery(text) {
     if (!text.trim()) return;
-    
+
+    // Create new chat if needed
     let chatId = context.state.activeChatId;
-    
-    // Create new session if no active chat
     if (!chatId) {
       chatId = Date.now().toString();
-      const newChat = {
+      context.addChat({
         id: chatId,
         title: text.length > 30 ? text.substring(0, 30) + '...' : text,
-        category: 'General',
         createdAt: new Date().toISOString(),
         messages: []
-      };
-      context.addChat(newChat);
+      });
     }
 
     const activeChat = context.state.chats.find(c => c.id === chatId);
     if (!activeChat) return;
 
-    // Add user query message bubble
     const userMsg = {
       id: Date.now().toString(),
       sender: 'user',
-      text: text,
+      text,
       timestamp: new Date().toISOString()
     };
-    
-    const updatedMessages = [...activeChat.messages, userMsg];
-    context.updateChatMessages(chatId, updatedMessages);
-    
-    // Switch on AI typing visual indicator
+
+    context.updateChatMessages(chatId, [...activeChat.messages, userMsg]);
     context.setGenerating(true);
+    context.setTab('chat');
 
     try {
-      // Build Copilot Context
+      const lang = context.state.language;
       const contextPayload = {
-        weather: context.state.weatherData ? `${context.state.weatherData.temperature}°C, ${context.state.weatherData.description}` : 'Unknown',
-        crop: 'Wheat', // This can be dynamic based on user profile later
-        location: context.state.locationName || 'Unknown'
+        weather: context.state.weatherData ? `${context.state.weatherData.temp}°C` : 'Unknown',
+        crop: localStorage.getItem('user_crop') || 'Wheat',
+        location: localStorage.getItem('user_district') || localStorage.getItem('user_state') || 'India'
       };
 
-      // Query response generation from AI (async support)
-      const aiResponse = await AIService.generateResponse(text, context.state.language, contextPayload);
-      
-      // Update session category tags based on semantic classification
-      activeChat.category = aiResponse.category;
-      
+      let responseText = '';
+
+      // Try Gemini first if configured
+      if (GeminiService.isConfigured()) {
+        try {
+          const geminiResult = await GeminiService.chat(text, lang, contextPayload);
+          responseText = geminiResult.text;
+        } catch (gErr) {
+          console.warn('Gemini failed, using local AI:', gErr.message);
+        }
+      }
+
+      // Fall back to local AI
+      if (!responseText) {
+        const localResult = await AIService.generateResponse(text, lang, contextPayload);
+        const d = localResult.data;
+        responseText = `${d.problem || ''}\n\n${d.solution ? '💊 ' + d.solution : ''}\n${d.cost ? '💰 ' + d.cost : ''}\n${d.warning ? '⚠️ ' + d.warning : ''}`;
+      }
+
       const botMsg = {
         id: (Date.now() + 1).toString(),
         sender: 'bot',
-        text: aiResponse.data.problem,
-        data: aiResponse.data,
-        timestamp: aiResponse.timestamp
+        text: responseText,
+        geminiResponse: responseText,
+        timestamp: new Date().toISOString()
       };
 
-      context.updateChatMessages(chatId, [...updatedMessages, botMsg]);
-      
-      // Auto speak the response in selected language
-      const d = aiResponse.data || {};
-      const readText = `
-        ${d.problem || ''}. 
-        ${d.reason ? 'Reason: ' + d.reason : ''}. 
-        ${d.solution ? 'Solution: ' + d.solution : ''}. 
-        ${d.expertTip ? 'Expert Tip: ' + d.expertTip : ''}.
-      `;
-      context.setVoiceStatus('speaking');
-      UseSpeech.speakResponse(
-        readText,
-        context.state.language,
-        () => context.setVoiceStatus('speaking'),
-        () => context.setVoiceStatus('idle'),
-        (err) => {
-          console.warn('Auto-speak failed:', err);
-          context.setVoiceStatus('idle');
-        }
-      );
+      const refreshed = context.state.chats.find(c => c.id === chatId);
+      context.updateChatMessages(chatId, [...(refreshed?.messages || [activeChat.messages[0]]), botMsg]);
+
+      // Auto speak
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const short = responseText.substring(0, 300).replace(/\*\*/g, '').replace(/#{1,3} /g, '');
+        const utt = new SpeechSynthesisUtterance(short);
+        utt.lang = lang === 'english' ? 'en-IN' : 'hi-IN';
+        utt.rate = 0.9;
+        window.speechSynthesis.speak(utt);
+      }
+
     } catch (error) {
-      console.error('Failed to get response:', error);
-      
-      // Insert fallback error bubble in chat
       const errMsg = {
         id: (Date.now() + 1).toString(),
         sender: 'bot',
-        text: TranslationUtils.translate('errorGeneratingResponse', context.state.language),
-        data: {
-          problem: TranslationUtils.translate('serviceConnectionInterrupted', context.state.language),
-          reason: TranslationUtils.translate('serviceConnectionReason', context.state.language),
-          solution: TranslationUtils.translate('serviceConnectionSolution', context.state.language),
-          prevention: TranslationUtils.translate('serviceConnectionPrevention', context.state.language),
-          cost: 'N/A',
-          expectedResult: TranslationUtils.translate('serviceConnectionExpected', context.state.language),
-          expertTip: TranslationUtils.translate('serviceConnectionTip', context.state.language),
-          warning: TranslationUtils.translate('serviceConnectionWarning', context.state.language)
-        },
+        text: '😕 Kuch gadbad ho gayi. Thodi der baad try karein.',
         timestamp: new Date().toISOString()
       };
-      context.updateChatMessages(chatId, [...updatedMessages, errMsg]);
+      const refreshed = context.state.chats.find(c => c.id === chatId);
+      context.updateChatMessages(chatId, [...(refreshed?.messages || []), errMsg]);
     } finally {
       context.setGenerating(false);
     }
   }
 
   handleQuickAsk(query) {
-    // Navigate to Assistant tab and post query
-    context.setTab('assistant');
-    // Clear active chat to force new session for quick ask
+    context.setTab('chat');
     context.setActiveChat(null);
-    this.handleQuery(query);
+    setTimeout(() => this.handleQuery(query), 100);
   }
 }

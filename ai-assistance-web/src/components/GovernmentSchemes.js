@@ -1,241 +1,338 @@
+/**
+ * GovernmentSchemes.js — Government Agricultural Schemes for Kisan Guru AI
+ * Features: PM-KISAN, PM-KUSUM, KCC, e-NAM, one-click apply links,
+ *           eligibility checker, voice readout
+ */
 import { context } from '../context/AppContext.js';
-import { TranslationUtils } from '../utils/translator.js';
 
 export class GovernmentSchemes {
   constructor() {
     this.container = document.createElement('div');
-    this.container.className = 'w-full animate-fade-in space-y-6 pb-24';
+    this.container.className = 'w-full pb-28';
+    this.activeScheme = null;
+    this.searchQuery = '';
+  }
 
-    // Interactive Calculator state
-    this.farmAcreage = '';
-    this.socialCategory = 'General';
-    this.schemeChoice = 'PM-KISAN';
-    this.eligibilityResult = null;
-
-    // Schemes catalog
-    this.schemes = [
+  getSchemes() {
+    const isHindi = context.state.language !== 'english';
+    return [
       {
-        id: 'PM-KISAN',
-        name: 'PM Kisan Samman Nidhi Yojana',
-        ministry: 'Ministry of Agriculture & Farmers Welfare',
-        subsidy: '₹6,000 per year (in 3 equal instalments)',
-        criteria: 'Small & marginal farmers holding up to 2 Hectares (approx 5 Acres) of cultivable land.',
-        description: 'Direct cash transfer support to supplement financial requirements for purchasing agricultural inputs.',
-        icon: 'landmark'
+        id: 'pmkisan',
+        emoji: '💰',
+        name: 'PM-KISAN',
+        hindi: 'प्रधानमंत्री किसान सम्मान निधि',
+        benefit: isHindi ? '₹6,000 सालाना — 3 किस्तों में सीधे खाते में' : '₹6,000 per year — 3 installments directly to bank',
+        eligibility: isHindi ? '2 हेक्टेयर से कम जमीन वाले किसान' : 'Farmers with less than 2 hectares land',
+        documents: isHindi ? ['आधार कार्ड', 'बैंक पासबुक', 'जमीन के कागजात (खतौनी)', 'मोबाइल नंबर'] : ['Aadhaar Card', 'Bank Passbook', 'Land Papers (Khatauni)', 'Mobile Number'],
+        applyUrl: 'https://pmkisan.gov.in',
+        checkStatusUrl: 'https://pmkisan.gov.in/BeneficiaryStatus_New.aspx',
+        color: 'from-green-500 to-emerald-600',
+        textColor: 'text-green-700',
+        bgColor: 'bg-green-50 dark:bg-green-900/20',
+        borderColor: 'border-green-300',
+        badge: isHindi ? 'सबसे लोकप्रिय' : 'Most Popular',
+        badgeColor: 'bg-green-500',
+        helpline: '155261'
       },
       {
-        id: 'PM-KUSUM',
-        name: 'PM-KUSUM Solar Pump Scheme',
-        ministry: 'Ministry of New & Renewable Energy',
-        subsidy: 'Up to 60% subsidy on solar irrigation pumps',
-        criteria: 'All landowners. Priority given to small/marginal farmers and locations with dark zones.',
-        description: 'Enables farmers to install solar water pumps and grid-connected solar power plants on barren lands.',
-        icon: 'sun'
+        id: 'pmkusum',
+        emoji: '☀️',
+        name: 'PM-KUSUM',
+        hindi: 'प्रधानमंत्री कुसुम योजना',
+        benefit: isHindi ? 'सोलर पंप लगाने पर 90% सब्सिडी — 5 साल मुफ्त बिजली' : '90% subsidy on solar pump — 5 years free electricity',
+        eligibility: isHindi ? 'सभी किसान जिनके पास कृषि भूमि है' : 'All farmers with agricultural land',
+        documents: isHindi ? ['आधार कार्ड', 'जमीन के कागजात', 'बिजली बिल', 'बैंक खाता'] : ['Aadhaar Card', 'Land Papers', 'Electricity Bill', 'Bank Account'],
+        applyUrl: 'https://pmkusum.mnre.gov.in',
+        checkStatusUrl: 'https://pmkusum.mnre.gov.in',
+        color: 'from-yellow-500 to-orange-600',
+        textColor: 'text-yellow-700',
+        bgColor: 'bg-yellow-50 dark:bg-yellow-900/20',
+        borderColor: 'border-yellow-300',
+        badge: isHindi ? '90% सब्सिडी' : '90% Subsidy',
+        badgeColor: 'bg-yellow-500',
+        helpline: '1800-180-3333'
       },
       {
-        id: 'PM-FBY',
-        name: 'Pradhan Mantri Fasal Bima Yojana',
-        ministry: 'Ministry of Agriculture & Farmers Welfare',
-        subsidy: 'Low premium caps (1.5% to 5%) for crop insurance',
-        criteria: 'All farmers growing notified crops in notified areas are eligible, including tenant farmers.',
-        description: 'Financial support to farmers suffering crop loss/damage arising out of natural calamities and pests.',
-        icon: 'shield-check'
+        id: 'kcc',
+        emoji: '💳',
+        name: 'KCC',
+        hindi: 'किसान क्रेडिट कार्ड',
+        benefit: isHindi ? '₹3 लाख तक loan सिर्फ 4% ब्याज पर' : '₹3 lakh loan at only 4% interest rate',
+        eligibility: isHindi ? 'सभी किसान, बटाईदार और मछुआरे भी' : 'All farmers, tenant farmers, fishermen too',
+        documents: isHindi ? ['आधार कार्ड', 'पैन कार्ड', 'जमीन के कागजात', '2 पासपोर्ट फोटो', 'बैंक खाता'] : ['Aadhaar Card', 'PAN Card', 'Land Papers', '2 Passport Photos', 'Bank Account'],
+        applyUrl: 'https://www.pmkisan.gov.in/kcc.aspx',
+        checkStatusUrl: 'https://sbi.co.in/web/agri-rural/agriculture-banking/crop-loan/kisan-credit-card',
+        color: 'from-blue-500 to-indigo-600',
+        textColor: 'text-blue-700',
+        bgColor: 'bg-blue-50 dark:bg-blue-900/20',
+        borderColor: 'border-blue-300',
+        badge: isHindi ? 'सिर्फ 4% ब्याज' : 'Only 4% Interest',
+        badgeColor: 'bg-blue-500',
+        helpline: '1800-11-0001'
       },
       {
-        id: 'SOIL-HEALTH',
-        name: 'Soil Health Card Scheme',
-        ministry: 'Ministry of Agriculture & Farmers Welfare',
-        subsidy: 'Free soil testing & analysis report card',
-        criteria: 'All operating farmers across the country are eligible through state agricultural extension officers.',
-        description: 'Provides soil health cards outlining nutrient status, enabling targeted chemical splits and macro dosing.',
-        icon: 'file-text'
+        id: 'pmfby',
+        emoji: '🛡️',
+        name: 'PM-FBY',
+        hindi: 'प्रधानमंत्री फसल बीमा योजना',
+        benefit: isHindi ? 'फसल नष्ट होने पर मुआवजा — सिर्फ 1.5-2% premium' : 'Compensation for crop loss — only 1.5-2% premium',
+        eligibility: isHindi ? 'सभी किसान — KCC वालों के लिए अनिवार्य' : 'All farmers — mandatory for KCC holders',
+        documents: isHindi ? ['आधार कार्ड', 'बुआई प्रमाण पत्र', 'बैंक खाता', 'जमीन के कागजात'] : ['Aadhaar Card', 'Sowing Certificate', 'Bank Account', 'Land Papers'],
+        applyUrl: 'https://pmfby.gov.in',
+        checkStatusUrl: 'https://pmfby.gov.in/beneficiarystatus',
+        color: 'from-purple-500 to-violet-600',
+        textColor: 'text-purple-700',
+        bgColor: 'bg-purple-50 dark:bg-purple-900/20',
+        borderColor: 'border-purple-300',
+        badge: isHindi ? 'फसल बीमा' : 'Crop Insurance',
+        badgeColor: 'bg-purple-500',
+        helpline: '1800-200-7710'
+      },
+      {
+        id: 'enam',
+        emoji: '📱',
+        name: 'e-NAM',
+        hindi: 'राष्ट्रीय कृषि बाजार',
+        benefit: isHindi ? 'मंडी जाए बिना online अपनी फसल बेचें — ज्यादा कीमत मिलेगी' : 'Sell crops online without going to mandi — better prices',
+        eligibility: isHindi ? 'सभी किसान जिनके पास smartphone है' : 'All farmers with a smartphone',
+        documents: isHindi ? ['आधार कार्ड', 'बैंक खाता', 'मोबाइल नंबर'] : ['Aadhaar Card', 'Bank Account', 'Mobile Number'],
+        applyUrl: 'https://enam.gov.in',
+        checkStatusUrl: 'https://enam.gov.in/web/registration/sign-up',
+        color: 'from-teal-500 to-cyan-600',
+        textColor: 'text-teal-700',
+        bgColor: 'bg-teal-50 dark:bg-teal-900/20',
+        borderColor: 'border-teal-300',
+        badge: isHindi ? 'Online बेचो' : 'Sell Online',
+        badgeColor: 'bg-teal-500',
+        helpline: '1800-270-0224'
+      },
+      {
+        id: 'mgnrega',
+        emoji: '👷',
+        name: 'MGNREGA',
+        hindi: 'मनरेगा — गारंटीड काम',
+        benefit: isHindi ? 'साल में 100 दिन काम की गारंटी — ₹230-₹363/दिन (राज्य अनुसार)' : '100 days work guarantee — ₹230-₹363/day (state-wise)',
+        eligibility: isHindi ? 'ग्रामीण परिवार — 18 साल से ऊपर' : 'Rural households — above 18 years',
+        documents: isHindi ? ['आधार कार्ड', 'जॉब कार्ड (ग्राम पंचायत से)', 'बैंक खाता'] : ['Aadhaar Card', 'Job Card (from Gram Panchayat)', 'Bank Account'],
+        applyUrl: 'https://nrega.nic.in',
+        checkStatusUrl: 'https://nrega.nic.in/MGNREGA_new/Nrega_Account.aspx',
+        color: 'from-orange-500 to-red-600',
+        textColor: 'text-orange-700',
+        bgColor: 'bg-orange-50 dark:bg-orange-900/20',
+        borderColor: 'border-orange-300',
+        badge: isHindi ? '100 दिन काम' : '100 Days Work',
+        badgeColor: 'bg-orange-500',
+        helpline: '1800-111-555'
+      },
+      {
+        id: 'atma',
+        emoji: '📚',
+        name: 'ATMA',
+        hindi: 'कृषि प्रौद्योगिकी प्रबंधन एजेंसी',
+        benefit: isHindi ? 'मुफ्त कृषि प्रशिक्षण, बीज, और सरकारी सलाह' : 'Free agricultural training, seeds, and expert advice',
+        eligibility: isHindi ? 'सभी किसान और उनके परिवार' : 'All farmers and their families',
+        documents: isHindi ? ['आधार कार्ड', 'किसान पंजीकरण (KVK से)'] : ['Aadhaar Card', 'Farmer Registration (from KVK)'],
+        applyUrl: 'https://extensionreforms.dacnet.nic.in',
+        checkStatusUrl: 'https://mkisan.gov.in',
+        color: 'from-lime-500 to-green-600',
+        textColor: 'text-lime-700',
+        bgColor: 'bg-lime-50 dark:bg-lime-900/20',
+        borderColor: 'border-lime-300',
+        badge: isHindi ? 'मुफ्त Training' : 'Free Training',
+        badgeColor: 'bg-lime-500',
+        helpline: '1551'
       }
     ];
   }
 
   render() {
-    this.container.innerHTML = '';
+    const isHindi = context.state.language !== 'english';
+    const schemes = this.getSchemes();
 
-    const lang = context.state.language;
-
-    // Header
-    const header = document.createElement('div');
-    header.className = 'flex flex-col md:flex-row md:items-center md:justify-between pb-4 border-b border-slate-200 dark:border-slate-800';
-    const sourceLabel = lang === 'hindi' ? 'डेटा स्रोत: सत्यापित ऑफ़लाइन रजिस्ट्री (भारत सरकार दिशानिर्देश)' :
-                        lang === 'bhojpuri' ? 'डेटा स्रोत: सत्यापित ऑफ़लाइन जानकारी (भारत सरकार)' :
-                        'Data Source: Verified Offline Registry (Government of India Guidelines)';
-
-    header.innerHTML = `
-      <div>
-        <h2 class="text-2xl font-bold text-slate-900 dark:text-white flex items-center space-x-2">
-          <i data-lucide="landmark" class="w-6 h-6 text-brand-500"></i>
-          <span>${lang === 'hindi' ? 'सरकारी योजना केंद्र' : lang === 'bhojpuri' ? 'सरकारी योजना जानकारी' : 'Government Schemes Hub'}</span>
-        </h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Discover, compute eligibility, and simulate applications for central agricultural benefits</p>
-        <span class="inline-block mt-2 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider bg-brand-500/10 text-brand-600 dark:text-green-400 border border-brand-500/20 rounded-full">
-          ${sourceLabel}
-        </span>
+    this.container.innerHTML = `
+      <!-- HEADER -->
+      <div class="bg-gradient-to-br from-blue-600 to-indigo-700 px-4 py-5 text-white mb-4">
+        <h1 class="text-xl font-bold">🏛️ ${isHindi ? 'सरकारी योजनाएं' : 'Sarkari Yojnaein'}</h1>
+        <p class="text-sm text-blue-100 mt-1">
+          ${isHindi ? 'सभी योजनाएं मुफ्त हैं — किसी दलाल को पैसे मत दो' : 'Sabhi yojanaein muft hain — kisi dalal ko paise mat do'}
+        </p>
+        <div class="mt-3 bg-white/20 rounded-xl px-3 py-2 text-sm font-bold text-white flex items-center space-x-2">
+          <span>⚠️</span>
+          <span>${isHindi ? 'सरकारी वेबसाइट पर खुद करें — कोई भी दलाल नहीं चाहिए' : 'Sarkari website par khud karein — koi dalal nahi chahiye'}</span>
+        </div>
       </div>
-    `;
-    this.container.appendChild(header);
 
-    // Main layout
-    const mainGrid = document.createElement('div');
-    mainGrid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6';
-
-    // Left Panel: Calculator and dynamic output (5 cols)
-    const leftPanel = document.createElement('div');
-    leftPanel.className = 'lg:col-span-5 space-y-6';
-    leftPanel.innerHTML = `
-      <!-- ELIGIBILITY CALCULATOR -->
-      <div class="glass-card rounded-2xl p-5 border border-white/10 space-y-4">
-        <h3 class="font-bold text-slate-800 dark:text-white text-sm flex items-center space-x-2">
-          <i data-lucide="calculator" class="w-4 h-4 text-brand-500"></i>
-          <span>Eligibility Checker</span>
-        </h3>
-        
-        <form id="scheme-eligibility-form" class="space-y-4">
-          <div>
-            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Target Scheme</label>
-            <select id="elig-scheme-choice" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none cursor-pointer">
-              ${this.schemes.map(s => `<option value="${s.id}" ${this.schemeChoice === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
-            </select>
+      <!-- QUICK ELIGIBILITY CHECK -->
+      <div class="px-4 mb-5">
+        <div class="bg-green-50 dark:bg-green-900/20 border border-green-300 rounded-2xl p-4">
+          <div class="font-bold text-green-700 dark:text-green-300 text-sm mb-3">
+            ✅ ${isHindi ? 'आप किन योजनाओं के लिए eligible हैं?' : 'Aap kin yojanaon ke liye eligible hain?'}
           </div>
-          
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Land Size (Acres)</label>
-              <input type="number" id="elig-acreage" min="0.1" step="0.1" placeholder="e.g. 3.5" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none" value="${this.farmAcreage}" />
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="text-center">
+              <div class="text-xs text-gray-500 mb-1">${isHindi ? 'जमीन (हेक्टेयर)' : 'Land (Hectare)'}</div>
+              <input type="number" id="land-input" placeholder="2" value="1"
+                class="w-full text-sm text-center px-2 py-2 border border-gray-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-400">
             </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Category</label>
-              <select id="elig-category" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none cursor-pointer">
-                <option value="General" ${this.socialCategory === 'General' ? 'selected' : ''}>General</option>
-                <option value="OBC" ${this.socialCategory === 'OBC' ? 'selected' : ''}>OBC</option>
-                <option value="SC/ST" ${this.socialCategory === 'SC/ST' ? 'selected' : ''}>SC/ST</option>
+            <div class="text-center">
+              <div class="text-xs text-gray-500 mb-1">${isHindi ? 'उम्र' : 'Age'}</div>
+              <input type="number" id="age-input" placeholder="35" value="35"
+                class="w-full text-sm text-center px-2 py-2 border border-gray-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-400">
+            </div>
+            <div class="text-center">
+              <div class="text-xs text-gray-500 mb-1">${isHindi ? 'Smart phone' : 'Smart Phone'}</div>
+              <select id="phone-input"
+                class="w-full text-xs text-center px-1 py-2 border border-gray-200 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 dark:text-white focus:outline-none">
+                <option value="yes">${isHindi ? 'हां' : 'Yes'}</option>
+                <option value="no">${isHindi ? 'नहीं' : 'No'}</option>
               </select>
             </div>
           </div>
-          
-          <button type="submit" class="w-full py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl text-xs shadow-md transition-all flex items-center justify-center space-x-1.5">
-            <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
-            <span>Check Eligibility</span>
+          <button onclick="window._checkEligibility()"
+            class="w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-sm">
+            🔍 ${isHindi ? 'योजनाएं देखें' : 'Yojanaein Dekho'}
           </button>
-        </form>
+          <div id="eligibility-result" class="mt-3 hidden"></div>
+        </div>
+      </div>
 
-        <!-- Eligibility Result Wrapper -->
-        ${this.eligibilityResult ? `
-          <div class="p-4 rounded-2xl border ${this.eligibilityResult.eligible ? 'bg-green-500/10 border-green-500/20 text-green-800 dark:text-green-400' : 'bg-red-500/10 border-red-500/20 text-red-800 dark:text-red-400'} space-y-2 animate-fade-in text-xs">
-            <div class="font-bold flex items-center space-x-1.5">
-              <i data-lucide="${this.eligibilityResult.eligible ? 'check-circle' : 'x-circle'}" class="w-4.5 h-4.5"></i>
-              <span>${this.eligibilityResult.eligible ? 'Eligible to Apply!' : 'Not Eligible'}</span>
-            </div>
-            <p class="text-[10px] leading-relaxed opacity-90">${this.eligibilityResult.reason}</p>
-            ${this.eligibilityResult.eligible ? `
-              <button id="btn-scheme-apply" class="w-full mt-2 py-2 bg-brand-500 text-white font-bold rounded-xl text-[10px] hover:bg-brand-600 transition-all">
-                Simulate Direct Application
-              </button>
-            ` : ''}
+      <!-- SCHEMES LIST -->
+      <div class="px-4 space-y-4">
+        ${schemes.map(scheme => this.renderSchemeCard(scheme)).join('')}
+      </div>
+
+      <!-- HELPLINE -->
+      <div class="px-4 mt-5 mb-5">
+        <div class="bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 border border-gray-200 dark:border-slate-700">
+          <div class="font-bold text-gray-700 dark:text-gray-200 mb-3">📞 ${isHindi ? 'सहायता नंबर' : 'Helpline Numbers'}</div>
+          <div class="space-y-2">
+            ${[
+              { label: 'Kisan Call Center', num: '1800-180-1551', emoji: '📞' },
+              { label: 'PM-KISAN Helpline', num: '155261', emoji: '💰' },
+              { label: 'Krishi Vigyan Kendra (KVK)', num: '1800-425-1556', emoji: '🌾' },
+              { label: 'Soil Health Card', num: '1800-180-1551', emoji: '🌱' }
+            ].map(h => `
+              <a href="tel:${h.num}"
+                class="flex items-center justify-between p-2 bg-white dark:bg-slate-700 rounded-xl border border-gray-100 dark:border-slate-600 hover:bg-green-50 transition-all">
+                <div class="flex items-center space-x-2">
+                  <span class="text-xl">${h.emoji}</span>
+                  <span class="text-sm text-gray-700 dark:text-gray-200">${h.label}</span>
+                </div>
+                <div class="font-bold text-green-600 dark:text-green-400 text-sm">${h.num}</div>
+              </a>
+            `).join('')}
           </div>
-        ` : ''}
+        </div>
       </div>
     `;
 
-    // Right Panel: Catalog (7 cols)
-    const rightPanel = document.createElement('div');
-    rightPanel.className = 'lg:col-span-7 space-y-6';
+    // Event handlers
+    window._checkEligibility = () => {
+      const land = parseFloat(document.getElementById('land-input')?.value) || 0;
+      const age = parseInt(document.getElementById('age-input')?.value) || 0;
+      const hasPhone = document.getElementById('phone-input')?.value === 'yes';
 
-    this.schemes.forEach(s => {
-      const card = document.createElement('div');
-      card.className = 'glass-card rounded-2xl p-5 border border-white/10 space-y-3 relative group';
-      card.innerHTML = `
-        <div class="flex items-start justify-between">
-          <div class="space-y-1">
-            <span class="text-[8px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500 block">${s.ministry}</span>
-            <h4 class="font-extrabold text-slate-800 dark:text-white text-sm">${s.name}</h4>
-          </div>
-          <span class="p-2.5 bg-brand-500/10 text-brand-500 rounded-2xl inline-flex"><i data-lucide="${s.icon === 'file-text' ? 'file-text' : s.icon === 'sun' ? 'sun' : s.icon === 'shield-check' ? 'shield-check' : 'landmark'}" class="w-5 h-5"></i></span>
-        </div>
-        
-        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${s.description}</p>
-        
-        <div class="grid grid-cols-2 gap-4 pt-2 text-[10px] border-t border-slate-100 dark:border-slate-800">
-          <div>
-            <span class="text-slate-400 font-bold uppercase block tracking-wider">Benefits</span>
-            <span class="font-extrabold text-brand-600 dark:text-green-400">${s.subsidy}</span>
-          </div>
-          <div>
-            <span class="text-slate-400 font-bold uppercase block tracking-wider">Target Criteria</span>
-            <span class="text-slate-700 dark:text-slate-300 font-semibold line-clamp-2">${s.criteria}</span>
-          </div>
-        </div>
-      `;
-      rightPanel.appendChild(card);
-    });
+      const eligible = [];
+      if (land <= 2) eligible.push('PM-KISAN');
+      if (land > 0) eligible.push('PM-KUSUM', 'KCC', 'PM-FBY');
+      if (age >= 18) eligible.push('MGNREGA');
+      if (hasPhone) eligible.push('e-NAM');
+      eligible.push('ATMA');
 
-    mainGrid.appendChild(leftPanel);
-    mainGrid.appendChild(rightPanel);
-    this.container.appendChild(mainGrid);
+      const result = document.getElementById('eligibility-result');
+      if (result) {
+        result.classList.remove('hidden');
+        result.innerHTML = `
+          <div class="bg-green-100 dark:bg-green-900/30 border border-green-300 rounded-xl p-3">
+            <div class="text-sm font-bold text-green-700 dark:text-green-300 mb-2">
+              ✅ ${isHindi ? `आप ${eligible.length} योजनाओं के लिए eligible हैं:` : `You are eligible for ${eligible.length} schemes:`}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${eligible.map(e => `<span class="px-2 py-1 bg-green-500 text-white rounded-lg text-xs font-bold">${e}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+    };
 
-    this.bindEvents();
-    if (window.lucide) {
-      window.lucide.createIcons();
-    }
+    window._openScheme = (url) => window.open(url, '_blank');
+    window._speakScheme = (name, benefit) => {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const text = `${name}. ${benefit}`;
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = context.state.language === 'english' ? 'en-IN' : 'hi-IN';
+        utt.rate = 0.9;
+        window.speechSynthesis.speak(utt);
+      }
+    };
+
     return this.container;
   }
 
-  bindEvents() {
-    const form = this.container.querySelector('#scheme-eligibility-form');
-    if (form) {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
+  renderSchemeCard(scheme) {
+    const isHindi = context.state.language !== 'english';
+    return `
+      <div class="${scheme.bgColor} border ${scheme.borderColor} rounded-3xl overflow-hidden">
+        <!-- Card Header -->
+        <div class="bg-gradient-to-r ${scheme.color} p-4 text-white">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center space-x-2">
+              <span class="text-3xl">${scheme.emoji}</span>
+              <div>
+                <div class="font-bold text-lg">${scheme.name}</div>
+                <div class="text-xs text-white/80">${scheme.hindi}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold bg-white/20 px-2 py-1 rounded-full">${scheme.badge}</span>
+          </div>
+        </div>
 
-        const acreage = parseFloat(this.container.querySelector('#elig-acreage').value) || 0;
-        const category = this.container.querySelector('#elig-category').value;
-        const scheme = this.container.querySelector('#elig-scheme-choice').value;
+        <!-- Card Body -->
+        <div class="p-4">
+          <!-- Benefit -->
+          <div class="mb-3">
+            <div class="text-xs font-bold ${scheme.textColor} uppercase mb-1">💎 ${isHindi ? 'फायदा' : 'Benefit'}</div>
+            <div class="text-sm font-semibold text-gray-700 dark:text-gray-200">${scheme.benefit}</div>
+          </div>
 
-        this.farmAcreage = acreage;
-        this.socialCategory = category;
-        this.schemeChoice = scheme;
+          <!-- Eligibility -->
+          <div class="mb-3">
+            <div class="text-xs font-bold ${scheme.textColor} uppercase mb-1">✅ ${isHindi ? 'कौन apply कर सकता है' : 'Who can apply'}</div>
+            <div class="text-sm text-gray-600 dark:text-gray-300">${scheme.eligibility}</div>
+          </div>
 
-        // Perform calculation
-        let eligible = true;
-        let reason = '';
+          <!-- Documents needed -->
+          <div class="mb-4">
+            <div class="text-xs font-bold ${scheme.textColor} uppercase mb-1">📋 ${isHindi ? 'जरूरी कागजात' : 'Documents Needed'}</div>
+            <div class="flex flex-wrap gap-1">
+              ${scheme.documents.map(d => `
+                <span class="text-xs bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 px-2 py-0.5 rounded-full text-gray-600 dark:text-gray-300">${d}</span>
+              `).join('')}
+            </div>
+          </div>
 
-        if (scheme === 'PM-KISAN') {
-          if (acreage > 5) {
-            eligible = false;
-            reason = 'PM-KISAN is limited to small and marginal farmers owning up to 5 Acres of cultivable land. Your acreage exceeds this limit.';
-          } else {
-            reason = `Congratulations! Based on your land size of ${acreage} Acres, you qualify. Direct Cash Transfer will credit ₹2,000 thrice a year.`;
-          }
-        } else if (scheme === 'PM-KUSUM') {
-          if (acreage < 1) {
-            eligible = false;
-            reason = 'Solar pump installations require a minimum cultivable land spacing of 1 Acre.';
-          } else {
-            reason = 'You qualify. Solar pump subsidies cover 60% of pump deployment rates. Reserved slots active for SC/ST and dark zone blocks.';
-          }
-        } else if (scheme === 'PM-FBY') {
-          reason = 'You are eligible. Crop Insurance premiums cap at 2% for Kharif and 1.5% for Rabi food crops.';
-        } else {
-          reason = 'Free Soil Health check card eligible. Samples can be submitted to block extension officials.';
-        }
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-3 gap-2">
+            <a href="${scheme.applyUrl}" target="_blank"
+              class="col-span-2 py-3 bg-gradient-to-r ${scheme.color} text-white rounded-xl font-bold text-sm text-center shadow-sm hover:shadow-md transition-all active:scale-99">
+              🚀 ${isHindi ? 'Apply करें' : 'Apply Karein'}
+            </a>
+            <button onclick="window._speakScheme('${scheme.name}', \`${scheme.benefit.replace(/`/g, '')}\`)"
+              class="py-3 bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl ${scheme.textColor} font-bold text-sm hover:bg-gray-50 transition-all active:scale-99">
+              🔊
+            </button>
+          </div>
 
-        this.eligibilityResult = { eligible, reason };
-        this.render();
-      });
-    }
-
-    // Apply button click simulator
-    const applyBtn = this.container.querySelector('#btn-scheme-apply');
-    if (applyBtn) {
-      applyBtn.addEventListener('click', () => {
-        alert('Application Simulated successfully!\nCreating file record with Department of Agriculture. An SMS will be dispatched with reference details.');
-        this.eligibilityResult = null;
-        this.farmAcreage = '';
-        this.render();
-      });
-    }
+          <!-- Helpline -->
+          <a href="tel:${scheme.helpline}" class="mt-2 flex items-center space-x-1 text-xs ${scheme.textColor} justify-center">
+            <span>📞</span>
+            <span>${isHindi ? 'Helpline:' : 'Helpline:'} <strong>${scheme.helpline}</strong></span>
+          </a>
+        </div>
+      </div>
+    `;
   }
+
+  update(state) {}
 }

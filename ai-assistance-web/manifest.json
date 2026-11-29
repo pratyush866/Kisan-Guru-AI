@@ -1,0 +1,18 @@
+{
+  "name": "Kisan Guru AI — Bharat Agriculture OS",
+  "short_name": "Kisan Guru",
+  "description": "Smart, voice-first AI agricultural assistant for Indian farmers",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14532d",
+  "theme_color": "#16a34a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assets/kisanlogo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
